@@ -90,11 +90,14 @@ export default function Hero({ abrir, sellos, onSound, aplausos, visitante, marc
   const { lang, ui } = useLang();
   // Un proyecto distinto cada día (hora de Argentina). El salto es coprimo con la cantidad de proyectos,
   // así pasan todos antes de repetir aunque se sumen nuevos (con 9, un salto de 3 mostraría solo 3).
-  const [dia] = useState(() => Math.floor((Date.now() - 3 * 3600e3) / 864e5));
+  // El día se calcula recién en el navegador: si se calculara al compilar, el texto quedaba congelado en el día
+  // del build (suppressHydrationWarning no lo corrige) y el clic abría el proyecto del día real, otro distinto.
+  const [dia, setDia] = useState(null);
+  useEffect(() => setDia(Math.floor((Date.now() - 3 * 3600e3) / 864e5)), []);
   const n = PERFIL.estudio.length, mcd = (a, b) => (b ? mcd(b, a % b) : a);
   const salto = [3, 5, 7, 11, 13].find((s) => mcd(s, n) === 1) || 1;
-  const hoy = PERFIL.estudio[(dia * salto) % n];
-  const est = proyecto(hoy.proyecto);
+  const hoy = dia === null ? null : PERFIL.estudio[(dia * salto) % n];
+  const est = hoy && proyecto(hoy.proyecto);
   return (
     <>
       <VideoFondo />
@@ -147,11 +150,11 @@ export default function Hero({ abrir, sellos, onSound, aplausos, visitante, marc
 
           <Socials />
 
-          <button className="estudio" onClick={() => abrir(`proyecto:${est.id}`)}>
+          <button className="estudio" onClick={() => est && abrir(`proyecto:${est.id}`)}>
             <span className="pill live">{ui.enVivo}</span>
-            <span suppressHydrationWarning>
+            <span>
               <b>{ui.estudio}</b>
-              {tx(hoy, lang)}
+              {hoy ? tx(hoy, lang) : " "}
             </span>
           </button>
 

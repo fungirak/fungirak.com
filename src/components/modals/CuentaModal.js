@@ -87,15 +87,17 @@ export default function CuentaModal({ onClose }) {
 
   return (
     <Modal onClose={onClose} color="#3CF2A0" eyebrow="FUNGIRAK Studio" titulo="Tu cuenta" bajada="Una sola cuenta para todas las apps del Studio. Entrá con Google sin salir de acá.">
+      <div className="modal-body">
       {!alta && sesion !== undefined && <AppsCuenta sesion={sesion} />}
       {sesion === undefined && <p>Cargando…</p>}
       {sesion && !alta && (
-        <div>
-          <p><b>Estás entrado como @{sesion.usuario}</b>{sesion.nombre ? ` (${sesion.nombre})` : ""}.</p>
-          <p style={{ marginTop: 8 }}>Con esta misma cuenta entrás a las {sesion.total} apps del Studio con «Seguir como…».</p>
-          <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
-            <button className="btn ghost" onClick={salir} disabled={busy}>{busy ? "Saliendo…" : "Salir"}</button>
+        <div className="cuenta-sesion">
+          <span className="cuenta-sesion-ava" aria-hidden="true">{(sesion.nombre || sesion.usuario || "?").trim().charAt(0).toUpperCase()}</span>
+          <div className="cuenta-sesion-tx">
+            <b>@{sesion.usuario}{sesion.nombre ? <small> · {sesion.nombre}</small> : null}</b>
+            <span>Con esta cuenta entrás a las {APPS_CUENTA.length} apps con «Seguir como…».</span>
           </div>
+          <button className="btn ghost cuenta-sesion-salir" onClick={salir} disabled={busy}>{busy ? "Saliendo…" : "Salir"}</button>
         </div>
       )}
       {!sesion && !alta && (
@@ -123,6 +125,7 @@ export default function CuentaModal({ onClose }) {
           <button className="btn" disabled={busy || !edad || !acepto} style={{ width: "100%" }}>{busy ? "Creando…" : "Crear mi cuenta"}</button>
         </form>
       )}
+      </div>
     </Modal>
   );
 }
