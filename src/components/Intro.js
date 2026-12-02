@@ -4,7 +4,7 @@
 // navegador sabe del visitante (o de su cuenta FUNGIRAK, si entró), y el sitio aparece con un fundido.
 // Todo se calcula en el aparato y se olvida: nada se guarda ni se manda (solo se cuenta la visita en este navegador).
 // Una vez por sesión. Se puede saltear. Con «menos animaciones» es solo un fundido corto y sin sonido.
-// Sonidos: generados con Web Audio (sin archivos). Los navegadores no dejan sonar nada hasta que la persona toca algo: por eso el
+// Sonidos: generados con Web Audio (sin archivos): estática bajita y un toque de avistamiento, nada de melodía. Los navegadores no dejan sonar nada hasta que la persona toca algo: por eso el
 // primer toque es «prender la tele».
 import { useEffect, useRef, useState } from "react";
 import { useFk } from "@/lib/fk-cliente";
@@ -47,29 +47,49 @@ const hace = (ms) => { const d = Math.round(ms / 86400000); return d <= 0 ? "hoy
 function crearAudio() {
   try { const C = window.AudioContext || window.webkitAudioContext; return C ? new C() : null; } catch { return null; }
 }
+// Sin melodía (pedido 01/12/2026): la «lluvia» de la tele sin señal, bajita y continua, y al final un toque grave y lejano,
+// tipo avistamiento. Todo muy suave: es ambiente, no música.
 function sonidos(ac) {
   const ahora = () => ac.currentTime;
-  const tono = (f, t, dur, vol = 0.05, tipo = "square", f2) => {
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.type = tipo; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
-  };
-  const ruido = (t, dur, vol = 0.06) => {
-    const b = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate), d = b.getChannelData(0);
+  let lluvia = null;
+  const ruidoBuffer = (seg) => {
+    const b = ac.createBuffer(1, Math.floor(ac.sampleRate * seg), ac.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const s = ac.createBufferSource(), g = ac.createGain(), fl = ac.createBiquadFilter();
-    fl.type = "highpass"; fl.frequency.value = 900; s.buffer = b;
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(fl).connect(g).connect(ac.destination); s.start(t);
+    return b;
+  };
+  /** estática continua: ruido blanco con un pasabanda ancho (sin los agudos que lastiman) */
+  const prenderLluvia = (vol) => {
+    if (lluvia) return;
+    const s = ac.createBufferSource(), g = ac.createGain(), alto = ac.createBiquadFilter(), bajo = ac.createBiquadFilter(), t = ahora();
+    s.buffer = ruidoBuffer(2); s.loop = true;
+    alto.type = "highpass"; alto.frequency.value = 300; bajo.type = "lowpass"; bajo.frequency.value = 3800;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.25);
+    s.connect(alto).connect(bajo).connect(g).connect(ac.destination); s.start(t);
+    lluvia = { s, g };
+  };
+  const bajarLluvia = (seg = 0.8) => {
+    if (!lluvia) return;
+    const { s, g } = lluvia, t = ahora(); lluvia = null;
+    g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(g.gain.value, 0.0001), t); g.gain.exponentialRampToValueAtTime(0.0001, t + seg);
+    s.stop(t + seg + 0.05);
+  };
+  /** tono senoidal que se desliza y tiembla apenas (el «ovni» lejano) */
+  const avistamiento = (vol) => {
+    const t = ahora(), o = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain(), fl = ac.createBiquadFilter();
+    o.type = "sine"; o.frequency.setValueAtTime(196, t); o.frequency.exponentialRampToValueAtTime(294, t + 1.6);
+    lfo.frequency.value = 5.5; lg.gain.value = 4; lfo.connect(lg).connect(o.frequency);
+    fl.type = "lowpass"; fl.frequency.value = 1200;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
+    o.connect(fl).connect(g).connect(ac.destination); o.start(t); lfo.start(t); o.stop(t + 2.3); lfo.stop(t + 2.3);
   };
   return {
-    encender() { const t = ahora(); tono(140, t, 0.06, 0.08, "square"); tono(7800, t + 0.04, 0.5, 0.012, "sine"); ruido(t + 0.08, 0.35, 0.05); },
-    barrido(dur) { tono(90, ahora(), dur, 0.03, "sawtooth", 420); },
-    bip(i) { tono([880, 988, 1175, 1319, 1480, 1760, 1976][i % 7], ahora(), 0.05, 0.025, "square"); },
-    fax() { const t = ahora(); for (let i = 0; i < 6; i++) tono(1100 + (i % 2) * 900, t + i * 0.06, 0.06, 0.018, "square"); ruido(t + 0.36, 0.12, 0.02); },
-    sello() { const t = ahora(); tono(110, t, 0.18, 0.12, "sine", 55); ruido(t, 0.08, 0.05); [523, 659, 784].forEach((f, i) => tono(f, t + 0.12 + i * 0.05, 0.5, 0.03, "triangle")); },
-    acceso() { const t = ahora(); tono(1046, t, 0.08, 0.03); tono(1568, t + 0.11, 0.12, 0.03); },
+    encender() { prenderLluvia(0.018); },
+    barrido() {},
+    bip() {},
+    fax() {},
+    sello() { bajarLluvia(1.2); avistamiento(0.03); },
+    acceso() { bajarLluvia(1.2); avistamiento(0.022); },
+    apagar() { bajarLluvia(0.3); },
   };
 }
 
@@ -113,6 +133,7 @@ export default function Intro() {
 
   function terminar(rapido) {
     if (cerrado.current) return; cerrado.current = true;
+    snd.current?.apagar?.();
     setFase("fin");
     setTimeout(() => { setFase("fuera"); window.__fkIntroActiva = false; window.dispatchEvent(new Event("fk-intro-fin")); }, rapido ? 250 : 700);
   }
@@ -181,6 +202,7 @@ export default function Intro() {
     e.stopPropagation();
     const n = !mudo; setMudo(n);
     try { localStorage.setItem(MUTE, n ? "1" : "0"); } catch {}
+    snd.current?.apagar?.();
     snd.current = n || !ac.current ? null : sonidos(ac.current);
   };
 
