@@ -197,7 +197,7 @@ export default function Comunidad({ muro, setMuro, sellar }) {
                     <footer><span className="pill">{es ? "Ejemplo" : "Example"}</span></footer>
                   </article>
                 ))}
-                <p className="aviso">{es ? "Todavía no hay huellas: ¡dejá la primera!" : "No marks yet: leave the first one!"}</p>
+                <p className="aviso" style={{ textWrap: "balance" }}>{es ? <>Todavía no hay huellas: <span style={{ whiteSpace: "nowrap" }}>¡dejá la primera!</span></> : <>No marks yet: <span style={{ whiteSpace: "nowrap" }}>leave the first one!</span></>}</p>
               </div>
             )}
             <div className="huellas">

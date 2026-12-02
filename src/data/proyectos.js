@@ -990,6 +990,7 @@ export const PROYECTOS = [
     id: "dertin",
     fila: 1,
     nombre: "Dertin",
+    badge: { es: "¡Ya disponible!", en: "Live now!" },
     url: "https://dertin.fungirak.com",
     logo: "/img/logos/dertin.png",
     industrias: ["comunidad"],
