@@ -2833,3 +2833,5 @@ body:has(.intro:not(.fase-fin)) :is(fk-cookies, #fk-seguir, #fk-cartel) { displa
   .sellos .sello-item.ok:hover .sello-tinta, .sellos .sello-item.ok:focus-within .sello-tinta { transform: rotate(0deg) scale(1.55); box-shadow: 0 12px 30px rgb(0 0 0 / .25); background: var(--surface); }
 }
 @media (prefers-reduced-motion: reduce) { .sellos .sello-item.ok .sello-tinta { transition: none; } }
+/* Menú del celu: aire entre la cabecera fija y el primer botón */
+.drawer-cab + nav, .drawer nav { margin-top: 14px; }
