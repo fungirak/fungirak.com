@@ -998,7 +998,7 @@ export const PROYECTOS = [
     stack: ["Next.js 16", "React 19", "Neon Postgres", "Vercel Blob", "Web Push"],
     color: "#C6F432",
     lema: { es: "Gente que vibra como vos.", en: "People on your wavelength." },
-    tagline: { es: "Deslizá el mundo y armá tu ADN de gustos", en: "Swipe the world and build your taste DNA" },
+    tagline: { es: "Conocé gente con tus mismos gustos", en: "Meet people who share your tastes" },
     descripcion: {
       es: "Deslizás bandas, paisajes, comidas, ideas y mucho más, y Dertin arma tu ADN de gustos. Después te presenta a la gente que vibra como vos, con rompehielos según las cartas que tienen en común. Gratis y sin registro.",
       en: "You swipe bands, landscapes, food, ideas and much more, and Dertin builds your taste DNA. Then it introduces you to people on your wavelength, with icebreakers based on the cards you share. Free and no sign-up.",
