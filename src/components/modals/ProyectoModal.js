@@ -3,6 +3,7 @@ import { useFk, botonesApp } from "@/lib/fk-cliente";
 import { useEffect, useState } from "react";
 import Modal from "../Modal";
 import { proyecto, INDUSTRIAS } from "@/data/proyectos";
+import { VISTAZO } from "@/data/vistazo";
 import { LINKS } from "@/data/perfil";
 import { useLang, tx } from "@/lib/i18n";
 import { avisarPorMail } from "@/lib/avisoMail";
@@ -230,6 +231,36 @@ function BotonesApp({ p, ui }) {
   );
 }
 
+
+// Vistazo: la app como se ve de verdad en el celu (3 capturas reales que pasan solas) y sus botones principales, que abren esa sección.
+function Vistazo({ p, lang }) {
+  const acc = VISTAZO[p.id];
+  const [i, setI] = useState(0), [pausa, setPausa] = useState(false);
+  useEffect(() => { if (pausa || matchMedia("(prefers-reduced-motion: reduce)").matches) return; const t = setInterval(() => setI((x) => (x + 1) % 3), 3200); return () => clearInterval(t); }, [pausa]);
+  if (!acc || !p.url || p.fila > 5) return null;
+  const es = lang !== "en", nombre = tx(p.nombre, lang);
+  return (
+    <section className="vistazo" style={{ "--c": p.color }} aria-label={es ? `Así se ve ${nombre} en el celu` : `${nombre} on a phone`}>
+      <div className="vz-cel" onPointerEnter={() => setPausa(true)} onPointerLeave={() => setPausa(false)}>
+        <span className="vz-isla" aria-hidden="true" />
+        <div className="vz-pantalla">
+          {[1, 2, 3].map((n, k) => <img key={n} src={`/vistazo/${p.id}-${n}.webp`} alt={k === i ? (es ? `Pantalla ${n} de ${nombre}` : `${nombre} screen ${n}`) : ""} loading="lazy" decoding="async" className={k === i ? "on" : ""} />)}
+        </div>
+        <div className="vz-puntos" role="tablist">{[0, 1, 2].map((k) => <button key={k} type="button" role="tab" aria-selected={k === i} aria-label={es ? `Pantalla ${k + 1}` : `Screen ${k + 1}`} className={k === i ? "on" : ""} onClick={() => { setI(k); setPausa(true); }} />)}</div>
+      </div>
+      <div className="vz-lado">
+        <p className="vz-t">{es ? "Así se ve en tu celu" : "How it looks on your phone"}</p>
+        <h3>{es ? "Qué podés hacer" : "What you can do"}</h3>
+        <ul className="vz-acciones">
+          {acc.map(([ico, t, ruta]) => (
+            <li key={ruta + tx(t, lang)}><a href={p.url.replace(/\/$/, "") + ruta} target="_blank" rel="noopener noreferrer"><span className="vz-ico" aria-hidden="true">{ico}</span><b>{tx(t, lang)}</b><Flecha width={14} height={14} /></a></li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 export default function ProyectoModal({ id, onClose, abrir, stats, onAplauso }) {
   const { lang, ui } = useLang();
   const p = proyecto(id);
@@ -275,6 +306,7 @@ export default function ProyectoModal({ id, onClose, abrir, stats, onAplauso }) 
             {p.url && <BotonesApp p={p} ui={ui} />}
           </div>
         )}
+        <Vistazo p={p} lang={lang} />
         <div className="stack" style={{ marginBottom: 14 }}>
           {p.pills.map((x) => <span key={x} className={`pill${x === "+18" ? " adult" : ""}`}>{x}</span>)}
         </div>
